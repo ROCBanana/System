@@ -1,18 +1,1147 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="0;url=https://script.google.com/macros/s/AKfycbwMqovf1QYHniwbRoi0Sb9TRJxWoqyBkxAilFkAv58b1s_ATiCAz_bCMdsbLX2KuUO1/exec">
-  <title>前往藥局商品導購平台</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>藥局王牌選品大師 - 互動推薦小遊戲</title>
+  <style>
+    /* =========================================
+       1. 基礎變數與重置樣式 (原生 CSS)
+       ========================================= */
+    :root {
+      --primary: #0f766e;       /* 專業藥局青綠色 */
+      --primary-dark: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #f59e0b;        /* 活力暖橘色 */
+      --bg-gradient: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 15px 30px -5px rgba(15, 118, 110, 0.15);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       2. 主容器與頂部導覽列
+       ========================================= */
+    .app-container {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      position: relative;
+    }
+
+    .app-header {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .score-pill {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 4px 12px;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 進度條 */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #14b8a6, #f59e0b);
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* =========================================
+       3. 畫面切換控制
+       ========================================= */
+    .screen {
+      display: none;
+      padding: 32px 24px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================
+       4. 首頁 (開始畫面)
+       ========================================= */
+    .hero {
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+    }
+
+    .hero-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 520px;
+      margin: 0 auto 28px;
+    }
+
+    .product-preview-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .preview-mini-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 14px 10px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .preview-mini-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .preview-mini-card svg,
+    .preview-mini-card img {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      margin-bottom: 8px;
+    }
+
+    .preview-mini-card h4 {
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, #0d9488 100%);
+      color: #ffffff;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 99px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.3);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(15, 118, 110, 0.38);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* =========================================
+       5. 遊戲進行畫面
+       ========================================= */
+    .customer-card {
+      background: #f0fdfa;
+      border: 2px solid #99f6e4;
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .customer-avatar {
+      font-size: 3.2rem;
+      background: #ffffff;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .customer-meta {
+      font-size: 0.85rem;
+      color: var(--primary-dark);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .customer-dialogue {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .section-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 產品選項網格 */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .product-btn {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 18px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #f0fdfa;
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .product-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .product-btn.correct {
+      border-color: var(--success);
+      background: #ecfdf5;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .product-btn.wrong {
+      border-color: var(--danger);
+      background: #fef2f2;
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .product-visual {
+      width: 100px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .product-visual svg,
+    .product-visual img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .product-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .product-tag {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+
+    /* =========================================
+       6. 回饋彈窗區域 (取代 alert)
+       ========================================= */
+    .feedback-box {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .feedback-box.show {
+      display: flex;
+    }
+
+    .feedback-box.is-correct {
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .feedback-box.is-wrong {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .feedback-content h4 {
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .feedback-content p {
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .btn-next {
+      background: var(--text-main);
+      color: #ffffff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-next:hover {
+      transform: scale(1.04);
+    }
+
+    /* =========================================
+       7. 結算畫面
+       ========================================= */
+    .result-screen {
+      text-align: center;
+    }
+
+    .result-badge {
+      font-size: 4rem;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+    }
+
+    .result-score {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .result-summary {
+      background: #f8fafc;
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin: 0 auto 26px;
+      max-width: 560px;
+      text-align: left;
+      border: 1px solid #e2e8f0;
+    }
+
+    .result-summary h4 {
+      font-size: 0.95rem;
+      color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 0.9rem;
+    }
+
+    .summary-item:last-child {
+      border-bottom: none;
+    }
+
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text-main);
+      border: none;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* 訂購按鈕強調樣式 */
+    .btn-order {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 99px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.3);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-order:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(234, 88, 12, 0.38);
+    }
+
+    /* =========================================
+       7-1. 訂購聯繫表單樣式
+       ========================================= */
+    .order-form-card {
+      max-width: 560px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .form-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .form-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-group .required {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      background: #f8fafc;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .checkbox-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .checkbox-item:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .form-status {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+    }
+
+    .form-status.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .form-status.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 14px;
+    }
+
+    /* =========================================
+       8. 手機版 RWD 響應式調整
+       ========================================= */
+    @media (max-width: 640px) {
+      .app-header {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+      }
+
+      .options-grid,
+      .product-preview-row,
+      .checkbox-group {
+        grid-template-columns: 1fr;
+      }
+
+      .product-btn {
+        flex-direction: row;
+        text-align: left;
+        gap: 14px;
+        padding: 12px 16px;
+      }
+
+      .product-visual {
+        width: 68px;
+        height: 68px;
+        margin-bottom: 0;
+        flex-shrink: 0;
+      }
+
+      .customer-card {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .feedback-box {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .btn-next {
+        width: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
-  <p>正在前往藥局商品導購平台……</p>
-  <p>
-    如果沒有自動前往，請
-    <a href="https://script.google.com/macros/s/AKfycbwMqovf1QYHniwbRoi0Sb9TRJxWoqyBkxAilFkAv58b1s_ATiCAz_bCMdsbLX2KuUO1/exec">
-      點這裡開啟平台
-    </a>
-  </p>
+
+  <main class="app-container">
+    <!-- 頂部標題與分數欄 -->
+    <header class="app-header">
+      <div class="brand">
+        <span>🏥 藥局王牌選品大師</span>
+        <span class="brand-badge">互動導購</span>
+      </div>
+      <div class="status-bar">
+        <span id="question-counter">準備開始</span>
+        <span class="score-pill">🏆 <span id="score-display">0</span> 分</span>
+      </div>
+    </header>
+
+    <!-- 遊戲進度條 -->
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- 畫面 1：首頁 -->
+    <section class="screen active" id="start-screen">
+      <div class="hero">
+        <h1 class="hero-title">幫顧客挑對好產品！</h1>
+        <p class="hero-subtitle">
+          您現在是藥局的王牌店長！面對不同困擾上門的顧客，請從我們家的三大熱銷經典產品中，選出最對症的推薦好物。
+        </p>
+
+        <!-- 三大產品預覽 -->
+        <div class="product-preview-row" id="preview-row"></div>
+
+        <button class="btn-primary" id="start-btn">立即開店接客 🚀</button>
+      </div>
+    </section>
+
+    <!-- 畫面 2：遊戲問答 -->
+    <section class="screen" id="game-screen">
+      <div class="customer-card">
+        <div class="customer-avatar" id="customer-avatar">🧑</div>
+        <div>
+          <div class="customer-meta" id="customer-name">顧客情境</div>
+          <div class="customer-dialogue" id="customer-dialogue">情境載入中...</div>
+        </div>
+      </div>
+
+      <div class="section-label">👇 請點擊您要推薦給顧客的產品：</div>
+      <div class="options-grid" id="options-grid"></div>
+
+      <!-- 回饋提示區 -->
+      <div class="feedback-box" id="feedback-box">
+        <div class="feedback-content">
+          <h4 id="feedback-title"></h4>
+          <p id="feedback-text"></p>
+        </div>
+        <button class="btn-next" id="next-btn">下一位顧客 →</button>
+      </div>
+    </section>
+
+    <!-- 畫面 3：結算 -->
+    <section class="screen result-screen" id="result-screen">
+      <div class="result-badge" id="result-badge">🎉</div>
+      <h2 class="result-title" id="result-title">專業藥局店長！</h2>
+      <div class="result-score"><span id="final-score">0</span> / 300</div>
+
+      <div class="result-summary">
+        <h4>📋 本日熱銷選品小抄（一秒記住怎麼推）</h4>
+        <div class="summary-item">
+          <span>💪</span>
+          <div><strong>鐵牛運功散系列</strong>：搬重物閃到、運動瘀傷、氣血不順</div>
+        </div>
+        <div class="summary-item">
+          <span>🌙</span>
+          <div><strong>葡萄王 夜夜寧</strong>：翻來覆去睡不著、短期入睡困擾</div>
+        </div>
+        <div class="summary-item">
+          <span>🤧</span>
+          <div><strong>國安感冒液</strong>：頭痛發燒、流鼻水、感冒初期不適</div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-order" id="go-order-btn">🛒 立即填單訂購 / 洽詢</button>
+        <button class="btn-secondary" id="restart-btn">再玩一次 🔄</button>
+      </div>
+    </section>
+
+    <!-- 畫面 4：客戶訂購聯繫表單 -->
+    <section class="screen" id="order-screen">
+      <div class="order-form-card">
+        <h2 class="form-title">📝 批發訂購與聯繫表單</h2>
+        <p class="form-subtitle">留下您的聯繫資訊與感興趣的產品，我們的專員將盡速與您對接報價！</p>
+
+        <form id="order-form">
+          <div class="form-group">
+            <label for="customer-company">藥局 / 聯絡人姓名 <span class="required">*</span></label>
+            <input type="text" id="customer-company" name="name" class="form-control" placeholder="例：康健藥局 王小明" required />
+          </div>
+
+          <div class="form-group">
+            <label for="customer-phone">聯絡電話 <span class="required">*</span></label>
+            <input type="tel" id="customer-phone" name="phone" class="form-control" placeholder="例：0912-345-678 或市話" required />
+          </div>
+
+          <div class="form-group">
+            <label for="customer-email">電子信箱 Email</label>
+            <input type="email" id="customer-email" name="email" class="form-control" placeholder="選填，用於寄送電子報價單" />
+          </div>
+
+          <div class="form-group">
+            <label>想訂購 / 洽詢的產品（可複選）</label>
+            <div class="checkbox-group">
+              <label class="checkbox-item">
+                <input type="checkbox" name="products" value="鐵牛運功散系列" checked />
+                <span>鐵牛運功散</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" name="products" value="葡萄王夜夜寧" />
+                <span>葡萄王夜夜寧</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" name="products" value="國安感冒液" />
+                <span>國安感冒液</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="customer-note">訂購數量或備註需求</label>
+            <textarea id="customer-note" name="note" class="form-control" rows="3" placeholder="例：想詢問鐵牛運功散一箱批發價、預計補貨時間..."></textarea>
+          </div>
+
+          <div class="btn-group" style="margin-top: 22px;">
+            <button type="submit" class="btn-order" id="submit-order-btn" style="width: 100%;">確認送出訂購需求 🚀</button>
+            <button type="button" class="btn-secondary" id="back-to-result-btn" style="width: 100%;">← 返回成績頁</button>
+          </div>
+
+          <div class="form-status" id="form-status"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <p class="disclaimer">※ 本遊戲僅供藥局中盤選品互動體驗使用，實際用藥請諮詢專業醫師或藥師，並依產品說明書指示使用。</p>
+
+  <script>
+    /* =========================================
+       1. 產品資料庫 (使用內嵌精緻 SVG 確保離線也能完美顯示)
+       ※ 若要換成您本機的真實圖片，只要把 svg 屬性改成：
+         '<img src="鐵牛運功散系列.png" alt="鐵牛運功散">' 即可！
+       ========================================= */
+    const PRODUCTS = [
+      {
+        id: 'tieniu',
+        name: '鐵牛運功散系列',
+        tag: '祛傷・解鬱・活血',
+        shortDesc: '針對運動傷害、搬重物閃到、胸悶瘀傷與氣血不順的經典良伴。',
+        // 仿製鐵牛運功散經典紅黃配色包裝 SVG
+        svg: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="14" width="68" height="92" rx="6" fill="#facc15" stroke="#b91c1c" stroke-width="4"/>
+            <rect x="32" y="20" width="56" height="80" rx="3" fill="#fef08a" stroke="#b45309" stroke-width="2"/>
+            <circle cx="60" cy="40" r="10" fill="#1e293b"/>
+            <path d="M53 43 Q60 49 67 43" stroke="#fef08a" stroke-width="2" fill="none"/>
+            <rect x="36" y="54" width="48" height="16" rx="4" fill="#dc2626"/>
+            <text x="60" y="66" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle">鐵牛運功散</text>
+            <ellipse cx="60" cy="86" rx="18" ry="8" fill="#dc2626"/>
+            <text x="60" y="89" font-size="8" font-weight="bold" fill="#fef08a" text-anchor="middle">祛傷解鬱</text>
+          </svg>
+        `
+      },
+      {
+        id: 'nicenight',
+        name: '葡萄王 夜夜寧',
+        tag: '緩解入睡困擾',
+        shortDesc: '成人短期使用，專門幫助緩解翻來覆去、難以入睡的夜間困擾。',
+        // 仿製夜夜寧經典深藍夜空與黃色月亮包裝 SVG
+        svg: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="26" width="92" height="68" rx="6" fill="#1e3a8a" stroke="#3b82f6" stroke-width="3"/>
+            <path d="M14 70 L106 70 L106 88 Q106 94 100 94 L20 94 Q14 94 14 88 Z" fill="#f8fafc"/>
+            <path d="M40 38 A12 12 0 1 0 40 60 A9 9 0 1 1 40 38 Z" fill="#facc15"/>
+            <circle cx="54" cy="40" r="2.2" fill="#fde047"/>
+            <circle cx="48" cy="54" r="1.8" fill="#fde047"/>
+            <text x="76" y="54" font-size="11" font-weight="bold" fill="#93c5fd" text-anchor="middle">夜夜寧</text>
+            <rect x="22" y="74" width="76" height="12" rx="3" fill="#ef4444"/>
+            <text x="60" y="83" font-size="7.5" font-weight="bold" fill="#fff" text-anchor="middle">緩解入睡之困擾</text>
+          </svg>
+        `
+      },
+      {
+        id: 'kuoan',
+        name: '國安感冒液',
+        tag: '頭痛・感冒對策',
+        shortDesc: '經典液體感冒藥，針對頭痛、發燒、流鼻水等感冒不適快速應對。',
+        // 仿製國安感冒液藍綠外盒＋紅蓋玻璃瓶 SVG
+        svg: `
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <!-- 外盒 -->
+            <rect x="18" y="22" width="44" height="78" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+            <rect x="28" y="22" width="12" height="36" fill="#22c55e"/>
+            <rect x="40" y="22" width="12" height="36" fill="#0ea5e9"/>
+            <text x="40" y="76" font-size="8" font-weight="bold" fill="#0f172a" text-anchor="middle">國安感冒</text>
+            <!-- 玻璃瓶 -->
+            <rect x="74" y="24" width="22" height="12" rx="2" fill="#dc2626"/>
+            <path d="M77 36 L93 36 L100 58 L100 94 Q100 100 92 100 L78 100 Q70 100 70 94 L70 58 Z" fill="#451a03"/>
+            <path d="M85 52 L95 72 L85 90 L75 72 Z" fill="#38bdf8"/>
+            <circle cx="85" cy="72" r="5" fill="#fff"/>
+          </svg>
+        `
+      }
+    ];
+
+    /* =========================================
+       2. 關卡題庫 (顧客真實生活情境)
+       ========================================= */
+    const SCENARIOS = [
+      {
+        avatar: '👷‍♂️',
+        customer: '搬家公司的陳大哥',
+        dialogue: '「店長啊，昨天搬沙發不小心閃到，今天胸口悶悶的、肩膀還有一點瘀傷，整個人氣血很不順，有沒有那種老字號的？」',
+        answerId: 'tieniu',
+        explanation: '搬重物閃到、瘀傷與氣血不順，最推薦經典的【鐵牛運功散系列】，幫助祛傷解鬱！'
+      },
+      {
+        avatar: '👩‍💻',
+        customer: '最近專案超忙的林小姐',
+        dialogue: '「我這兩天躺上床腦袋停不下來，翻來覆去到凌晨三點還睡不著，白天精神好差⋯⋯有沒有適合短期幫助入睡的？」',
+        answerId: 'nicenight',
+        explanation: '針對成人短期難以入睡的困擾，【葡萄王 夜夜寧】就是最對症的夜間好幫手！'
+      },
+      {
+        avatar: '🤧',
+        customer: '淋到雨的張同學',
+        dialogue: '「哈啾！剛剛下大雨沒帶傘，現在頭好痛、一直流鼻水，好像快感冒了，給我一瓶喝起來方便的吧！」',
+        answerId: 'kuoan',
+        explanation: '出現頭痛、流鼻水等感冒不適前兆，推薦【國安感冒液】，液體劑型飲用超方便！'
+      }
+    ];
+
+    /* =========================================
+       3. 遊戲狀態管理
+       ========================================= */
+    let currentIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    // 取得 DOM 元素
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const orderScreen = document.getElementById('order-screen');
+    const previewRow = document.getElementById('preview-row');
+    const questionCounter = document.getElementById('question-counter');
+    const scoreDisplay = document.getElementById('score-display');
+    const progressFill = document.getElementById('progress-fill');
+    const customerAvatar = document.getElementById('customer-avatar');
+    const customerName = document.getElementById('customer-name');
+    const customerDialogue = document.getElementById('customer-dialogue');
+    const optionsGrid = document.getElementById('options-grid');
+    const feedbackBox = document.getElementById('feedback-box');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackText = document.getElementById('feedback-text');
+    const nextBtn = document.getElementById('next-btn');
+
+    /* =========================================
+       4. 初始化首頁產品預覽
+       ========================================= */
+    function initPreview() {
+      previewRow.innerHTML = PRODUCTS.map(p => `
+        <div class="preview-mini-card">
+          ${p.svg}
+          <h4>${p.name}</h4>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================
+       5. 畫面切換函式
+       ========================================= */
+    function showScreen(screenEl) {
+      [startScreen, gameScreen, resultScreen, orderScreen].forEach(s => s.classList.remove('active'));
+      screenEl.classList.add('active');
+    }
+
+    /* =========================================
+       6. 開始遊戲 / 重置
+       ========================================= */
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      scoreDisplay.textContent = score;
+      showScreen(gameScreen);
+      renderQuestion();
+    }
+
+    /* =========================================
+       7. 渲染目前題目與產品選項
+       ========================================= */
+    function renderQuestion() {
+      isAnswered = false;
+      const q = SCENARIOS[currentIndex];
+
+      // 更新頂部狀態與進度條
+      questionCounter.textContent = `第 ${currentIndex + 1} / ${SCENARIOS.length} 位顧客`;
+      progressFill.style.width = `${((currentIndex) / SCENARIOS.length) * 100}%`;
+
+      // 更新顧客資訊
+      customerAvatar.textContent = q.avatar;
+      customerName.textContent = q.customer;
+      customerDialogue.textContent = q.dialogue;
+
+      // 隱藏回饋區
+      feedbackBox.className = 'feedback-box';
+
+      // 產生三個產品按鈕
+      optionsGrid.innerHTML = PRODUCTS.map(p => `
+        <button class="product-btn" data-id="${p.id}">
+          <div class="product-visual">${p.svg}</div>
+          <div>
+            <div class="product-name">${p.name}</div>
+            <span class="product-tag">${p.tag}</span>
+          </div>
+        </button>
+      `).join('');
+
+      // 綁定點擊事件
+      document.querySelectorAll('.product-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleChoice(btn.dataset.id, btn));
+      });
+    }
+
+    /* =========================================
+       8. 處理玩家選擇
+       ========================================= */
+    function handleChoice(selectedId, clickedBtn) {
+      if (isAnswered) return;
+      isAnswered = true;
+
+      const q = SCENARIOS[currentIndex];
+      const allBtns = document.querySelectorAll('.product-btn');
+      allBtns.forEach(b => b.disabled = true);
+
+      const isCorrect = selectedId === q.answerId;
+
+      if (isCorrect) {
+        score += 100;
+        scoreDisplay.textContent = score;
+        clickedBtn.classList.add('correct');
+        feedbackBox.className = 'feedback-box show is-correct';
+        feedbackTitle.textContent = '✅ 推薦超精準！獲得 +100 分';
+      } else {
+        clickedBtn.classList.add('wrong');
+        // 標出正確答案幫助記憶
+        const correctBtn = document.querySelector(`.product-btn[data-id="${q.answerId}"]`);
+        if (correctBtn) correctBtn.classList.add('correct');
+        feedbackBox.className = 'feedback-box show is-wrong';
+        feedbackTitle.textContent = '💡 差一點點！建議改推這個';
+      }
+
+      feedbackText.textContent = q.explanation;
+      nextBtn.textContent = currentIndex === SCENARIOS.length - 1 ? '查看結算成績 🏆' : '下一位顧客 →';
+      progressFill.style.width = `${((currentIndex + 1) / SCENARIOS.length) * 100}%`;
+    }
+
+    /* =========================================
+       9. 前往下一題或結算畫面
+       ========================================= */
+    function handleNext() {
+      if (currentIndex < SCENARIOS.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      showScreen(resultScreen);
+      questionCounter.textContent = '今日營業結束';
+      document.getElementById('final-score').textContent = score;
+
+      const badge = document.getElementById('result-badge');
+      const title = document.getElementById('result-title');
+
+      if (score === 300) {
+        badge.textContent = '👑';
+        title.textContent = '完美滿分！金牌藥局店長';
+      } else if (score >= 200) {
+        badge.textContent = '🌟';
+        title.textContent = '表現很棒！專業選品達人';
+      } else {
+        badge.textContent = '💪';
+        title.textContent = '再挑戰一次，熟記三大熱銷品！';
+      }
+    }
+
+    /* =========================================
+       10. 事件綁定與啟動
+       ========================================= */
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('next-btn').addEventListener('click', handleNext);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    /* =========================================
+       11. 訂購表單切換與送出至 Google 試算表 (GAS)
+       ========================================= */
+    // 已更新為您的 Google Apps Script 正式網頁應用程式網址
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwMqovf1QYHniwbRoi0Sb9TRJxWoqyBkxAilFkAv58b1s_ATiCAz_bCMdsbLX2KuUO1/exec';
+
+    const orderForm = document.getElementById('order-form');
+    const submitOrderBtn = document.getElementById('submit-order-btn');
+    const formStatus = document.getElementById('form-status');
+
+    document.getElementById('go-order-btn').addEventListener('click', () => {
+      formStatus.className = 'form-status';
+      formStatus.textContent = '';
+      showScreen(orderScreen);
+    });
+
+    document.getElementById('back-to-result-btn').addEventListener('click', () => {
+      showScreen(resultScreen);
+    });
+
+    orderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // 蒐集勾選的產品
+      const selectedProducts = Array.from(document.querySelectorAll('input[name="products"]:checked'))
+        .map(cb => cb.value)
+        .join('、');
+
+      if (!selectedProducts) {
+        formStatus.className = 'form-status error';
+        formStatus.textContent = '⚠️ 請至少勾選一項想洽詢或訂購的產品喔！';
+        return;
+      }
+
+      // 建立與 GAS 欄位嚴格對應的表單資料 (URLSearchParams 可避開 CORS Preflight)
+      const payload = new URLSearchParams();
+      payload.append('name', document.getElementById('customer-company').value.trim());
+      payload.append('phone', document.getElementById('customer-phone').value.trim());
+      payload.append('email', document.getElementById('customer-email').value.trim());
+      payload.append('products', selectedProducts);
+      payload.append('score', score);
+      payload.append('note', document.getElementById('customer-note').value.trim());
+
+      // 按鈕防重複點擊狀態
+      submitOrderBtn.disabled = true;
+      submitOrderBtn.textContent = '資料傳送中...';
+      formStatus.className = 'form-status';
+
+      // 若尚未填入正式網址，提供友善模擬提示
+      if (GAS_WEB_APP_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        setTimeout(() => {
+          formStatus.className = 'form-status success';
+          formStatus.textContent = '✅ 表單格式驗證成功！（目前為展示模式，請至程式碼中填入您的 GAS 部署網址即可寫入 Google 試算表）';
+          submitOrderBtn.disabled = false;
+          submitOrderBtn.textContent = '確認送出訂購需求 🚀';
+        }, 600);
+        return;
+      }
+
+      try {
+        // 關鍵：使用 mode: 'no-cors' 與 application/x-www-form-urlencoded 徹底避開 CORS 錯誤
+        await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+          },
+          body: payload.toString()
+        });
+
+        formStatus.className = 'form-status success';
+        formStatus.textContent = '🎉 訂購需求已成功送出！我們的藥局專員將盡速與您聯繫。';
+        orderForm.reset();
+      } catch (err) {
+        formStatus.className = 'form-status error';
+        formStatus.textContent = '❌ 傳送失敗，請檢查網路連線或稍後再試。';
+      } finally {
+        submitOrderBtn.disabled = false;
+        submitOrderBtn.textContent = '確認送出訂購需求 🚀';
+      }
+    });
+
+    initPreview();
+  </script>
 </body>
 </html>
